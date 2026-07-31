@@ -1,4 +1,5 @@
 const { User } = require("../models/user.model");
+const jwt = require("jsonwebtoken");
 const {
   userValidator,
   userEmailValidator,
@@ -67,9 +68,9 @@ module.exports.getAllUsers = async (req, res) => {
   }
 };
 
-module.exports.getUserByEmail = async (req, res) => {
+module.exports.loginUser = async (req, res) => {
 
-    
+
   const { error, value } = userLoginValidator(req.body);
 
   try {
@@ -99,10 +100,21 @@ module.exports.getUserByEmail = async (req, res) => {
     }
 
     const { password, ...credentials } = user._doc;
-
+    const token = jwt.sign(
+      {
+        id: user._id,
+        email: user.email,
+        role: user.role
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "7d"
+      }
+    );
     res.status(200).json({
       status: true,
       message: "User retrieved successfully",
+      token,
       data: credentials,
     });
   } catch (error) {
@@ -136,7 +148,7 @@ module.exports.getUserById = async (req, res) => {
       data: credentials,
     });
 
-    
+
   } catch (error) {
     res.status(500).json({
       status: false,
