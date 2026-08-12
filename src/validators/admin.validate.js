@@ -1,25 +1,8 @@
-const jwt = require("jsonwebtoken");
+const Joi = require("joi");
 
-module.exports = (req, res, next) => {
-  const token = req.headers.authorization?.split(" ")[1];
+const adminLoginValidation = Joi.object({
+  email: Joi.string().email().required(),
+  password: Joi.string().min(6).required()
+});
 
-  if (!token) {
-    return res.status(401).json({
-      status: false,
-      message: "Unauthorized",
-    });
-  }
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    req.admin = decoded;
-
-    next();
-  } catch {
-    return res.status(401).json({
-      status: false,
-      message: "Invalid Token",
-    });
-  }
-};
+module.exports = adminLoginValidation;

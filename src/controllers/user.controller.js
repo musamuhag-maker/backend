@@ -1,4 +1,4 @@
-const { User } = require("../models/user.model");
+const User = require("../models/user.model");
 const jwt = require("jsonwebtoken");
 const {
   userValidator,
@@ -70,7 +70,6 @@ module.exports.getAllUsers = async (req, res) => {
 
 module.exports.loginUser = async (req, res) => {
 
-
   const { error, value } = userLoginValidator(req.body);
 
   try {
@@ -99,7 +98,8 @@ module.exports.loginUser = async (req, res) => {
       });
     }
 
-    const { password, ...credentials } = user._doc;
+    const userData = user.toObject();
+    delete userData.password;
     const token = jwt.sign(
       {
         id: user._id,
@@ -113,18 +113,19 @@ module.exports.loginUser = async (req, res) => {
     );
     res.status(200).json({
       status: true,
-      message: "User retrieved successfully",
+      message: "Login Successful",
       token,
-      data: credentials,
+      data: userData,
     });
   } catch (error) {
+    console.error(error);
+
     res.status(500).json({
       status: false,
-      message: "Error: Unable to create user",
+      message: "Unable to login user",
     });
   }
-};
-
+}
 
 module.exports.getUserById = async (req, res) => {
 
@@ -152,7 +153,7 @@ module.exports.getUserById = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       status: false,
-      message: "Error: Unable to create user",
+      message: "Unable to retrieve user"
     });
   }
 };

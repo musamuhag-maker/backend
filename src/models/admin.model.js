@@ -1,35 +1,27 @@
 const mongoose = require("mongoose");
-const bcrypt = require("bcryptjs");
 
-const adminSchema = new mongoose.Schema(
-    {
-        fullname: {
-            type: String,
-            required: true,
-        },
 
-        email: {
-            type: String,
-            required: true,
-            unique: true,
-        },
+const adminSchema = new mongoose.Schema({
 
-        password: {
-            type: String,
-            required: true,
-        },
-    },
-    {
-        timestamps: true,
-    }
-);
+  fullname: {
+    type: String,
+    required: true
+  },
 
-adminSchema.pre("save", async function (next) {
-    if (!this.isModified("password")) return next();
+  email: {
+    type: String,
+    required: true,
+    unique: true
+  },
 
-    this.password = await bcrypt.hash(this.password, 10);
+  password: {
+    type: String,
+    required: true
+  }
 
-    next();
 });
 
-module.exports.Admin = mongoose.model("Admin", adminSchema);
+
+const Admin = mongoose.model("Admin", adminSchema);
+
+module.exports = { Admin };

@@ -1,170 +1,112 @@
-const { User } = require("../models/user.model");
 const bcrypt = require("bcryptjs");
+const User = require("../models/user.model");
 
 // GET PROFILE
-module.exports.getProfile = async (req, res) => {
-    try {
+exports.getProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select("-password");
 
-        const user = await User.findById(req.user.id).select("-password -nin");
-
-        if (!user) {
-            return res.status(404).json({
-                status: false,
-                message: "User not found"
-            });
-        }
-
-        res.status(200).json({
-            status: true,
-            message: "Profile fetched successfully",
-            data: user
-        });
-
-    } catch (error) {
-
-        res.status(500).json({
-            status: false,
-            message: "Server Error"
-        });
-
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
     }
+
+    res.json({
+      success: true,
+      data: user,
+    });
+  } catch (err) {
+    res.status(500).json({
+      message: err.message,
+    });
+  }
 };
 
 // UPDATE PROFILE
-module.exports.updateProfile = async (req, res) => {
-    try {
+exports.updateProfile = async (req, res) => {
+  try {
+    const { fullname } = req.body;
 
-        const { fullname } = req.body;
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      {
+        fullname,
+      },
+      {
+        new: true,
+      }
+    ).select("-password");
 
-        const user = await User.findById(req.user.id);
-
-        if (!user) {
-            return res.status(404).json({
-                status: false,
-                message: "User not found"
-            });
-        }
-
-        user.fullname = fullname || user.fullname;
-
-        await user.save();
-
-        const { password, nin, ...data } = user._doc;
-
-        res.status(200).json({
-            status: true,
-            message: "Profile updated successfully",
-            data
-        });
-
-    } catch (error) {
-
-        res.status(500).json({
-            status: false,
-            message: "Server Error"
-        });
-
-    }
+    res.json({
+      success: true,
+      message: "Profile updated successfully.",
+      data: user,
+    });
+  } catch (err) {
+    res.status(500).json({
+      message: err.message,
+    });
+  }
 };
 
 // CHANGE PASSWORD
+exports.changePassword = async (req, res) => {
+  try {
+    const {
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    } = req.body;
 
-module.exports.changePassword = async (req, res) => {
-
-    try {
-
-        const {
-            currentPassword,
-            newPassword,
-            confirmPassword
-        } = req.body;
-
-        if (!currentPassword || !newPassword || !confirmPassword) {
-            return res.status(400).json({
-                status: false,
-                message: "All fields are required"
-            });
-        }
-
-        if (newPassword !== confirmPassword) {
-            return res.status(400).json({
-                status: false,
-                message: "Passwords do not match"
-            });
-        }
-
-        const user = await User.findById(req.user.id);
-
-        if (!user) {
-            return res.status(404).json({
-                status: false,
-                message: "User not found"
-            });
-        }
-
-        const correctPassword = bcrypt.compareSync(
-            currentPassword,
-            user.password
-        );
-
-        if (!correctPassword) {
-            return res.status(400).json({
-                status: false,
-                message: "Current password is incorrect"
-            });
-        }
-
-        user.password = bcrypt.hashSync(newPassword, 10);
-
-        await user.save();
-
-        res.status(200).json({
-            status: true,
-            message: "Password changed successfully"
-        });
-
-    } catch (error) {
-
-        res.status(500).json({
-            status: false,
-            message: "Server Error"
-        });
-
+    if (
+      !currentPassword ||
+      !newPassword ||
+      !confirmPassword
+    ) {
+      return res.status(400).json({
+        message: "All fields are required.",
+      });
     }
 
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        message: "Passwords do not match.",
+      });
+    }
+
+    const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found.",
+      });
+    }
+
+    const isMatch = await bcrypt.compare(
+      currentPassword,
+      user.password
+    );
+
+    if (!isMatch) {
+      return res.status(400).json({
+        message: "Current password is incorrect.",
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    user.password = hashedPassword;
+
+    await user.save();
+
+    res.json({
+      success: true,
+      message: "Password changed successfully.",
+    });
+  } catch (err) {
+    res.status(500).json({
+      message: err.message,
+    });
+  }
 };
-// module.exports.updateProfile = async (req, res) => {
-//     try {
-
-//         const { fullname } = req.body;
-
-//         const user = await User.findById(req.user.id);
-
-//         if (!user) {
-//             return res.status(404).json({
-//                 status: false,
-//                 message: "User not found"
-//             });
-//         }
-
-//         user.fullname = fullname || user.fullname;
-
-//         await user.save();
-
-//         const { password, ...data } = user._doc;
-
-//         res.status(200).json({
-//             status: true,
-//             message: "Profile updated successfully",
-//             data
-//         });
-
-//     } catch (error) {
-
-//         res.status(500).json({
-//             status: false,
-//             message: "Server Error"
-//         });
-
-//     }
-// };
